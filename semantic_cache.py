@@ -1,5 +1,6 @@
 import sqlite3
 import numpy as np
+import time
 from sentence_transformers import SentenceTransformer
 from sentence_transformers.util import cos_sim
 import os
@@ -59,11 +60,14 @@ def callLLM(question):
      return ai_response
 cache_hits=0
 cache_misses=0
+hit_latencies=[]
+miss_latencies=[]
 while True:
      best_similarity=0
      question=input("Enter your question:")
      if question.lower()=="exit":
          break
+     query_start=time.perf_counter()
      question_embedding=model.encode(question)
      stored_entries=fetch_cache()
      for entries in stored_entries:
@@ -85,3 +89,38 @@ while True:
          ai_response=callLLM(question)
          print("\nAI:",ai_response)
          insert_cache(question, ai_response, question_embedding)
+     query_latency=time.perf_counter()-query_start
+     if best_similarity>0.6:
+         hit_latencies.append(query_latency)
+     else:
+         miss_latencies.append(query_latency)
+
+#HIT/MISS LATENCIES=> time taken to retrieve answer from cache or from llm
+print("----PERFORMANCE SUMMARY----")
+if hit_latencies:
+     avg_hit_latency=sum(hit_latencies)/len(hit_latencies)
+     print(f"Average Cache Hit Latency: {avg_hit_latency:.4f} seconds")
+else:
+     print("No cache hits yet.")
+if miss_latencies:
+     avg_miss_latency=sum(miss_latencies)/len(miss_latencies)
+     print(f"Average Cache Miss Latency: {avg_miss_latency:.4f} seconds")
+else:
+     print("No cache misses yet.")
+
+#CACHE HIT RATE
+total_queries=cache_hits+cache_misses
+if total_queries>0:
+     print(f"Total Queries: {total_queries}")
+     print(f"Cache Hits: {cache_hits}")
+     hit_rate=(cache_hits/total_queries) * 100
+     print(f"Cache Hit Rate: {hit_rate:.2f}%")
+else:
+     print("No queries yet.")
+
+#LATENCY IMPROVEMENT PERCENTAGE
+if hit_latencies and miss_latencies:
+     latency_improvement=((avg_miss_latency-avg_hit_latency)/avg_miss_latency)*100
+     print(f"Latency Improvement: {latency_improvement:.2f}%")
+else:
+     print("Not enough data to calculate latency improvement.")
