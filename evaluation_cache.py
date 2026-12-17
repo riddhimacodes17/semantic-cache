@@ -28,7 +28,7 @@ for question in seed_entries:
         "question":question,
         "embedding":embedding
      })
-conn.close()
+
 results=[]
 for test_id,user_question, expected_result in benchmark_queries:
      user_embedding=model.encode(user_question)
@@ -49,24 +49,36 @@ for test_id,user_question, expected_result in benchmark_queries:
            best_similarity,
            relevant_question
          ))
-     print(
-     f"ID:{test_id} |"
-     f"Query: {user_question} | "
-     f"Expected: {expected_result} | "
-     f"Actual: {actual_result} "
-      )
-
-conn = sqlite3.connect("evaluation.db")
-cursor = conn.cursor()
-for test_id, actual_result, similarity,matched_question in results:
-     cursor.execute("""
-        UPDATE benchmark_queries
-        SET actual_result=?
-        WHERE id=?
-        """, (actual_result, test_id))
-conn.commit()
-print("saved results to benchmark_queries table")
+    #  print(
+    #  f"ID:{test_id} |"
+    #  f"Query: {user_question} | "
+    #  f"Expected: {expected_result} | "
+    #  f"Actual: {actual_result} "
+    #   )
+TP=0
+FP=0
+TN=0
+FN=0
+cursor.execute("""
+    SELECT expected_result, actual_result
+    FROM benchmark_queries
+""")
+evaluated_results=cursor.fetchall()
 conn.close()
-
-        
-    
+for expected,actual in evaluated_results:
+    if expected=="HIT" and actual=="HIT":
+        TP+=1
+    elif expected=="HIT" and actual=="MISS":
+        FN+=1
+    elif expected=="MISS" and actual=="HIT":
+        FP+=1       
+    elif expected=="MISS" and actual=="MISS":
+        TN+=1
+precision=(TP/(TP+FP))*100
+recall=(TP/(TP+FN))*100
+accuracy=((TP+TN)/(TP+TN+FP+FN))*100
+f1_score=2*(precision*recall)/(precision+recall)
+print(f"Precision: {precision}%")
+print(f"Recall: {recall}%")
+print(f"Accuracy: {accuracy}%")
+print(f"F1 Score: {f1_score:.2f}%")
