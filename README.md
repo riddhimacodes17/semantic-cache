@@ -88,7 +88,7 @@ Other potential use cases include:
 | Python | Core implementation |
 | Sentence Transformers | Generating semantic embeddings |
 | all-MiniLM-L6-v2 | Sentence embedding model |
-| Cosine similarity calculation |
+| sentence_transformers.util.cos_sim | Cosine similarity calculation |
 | NumPy | Embedding processing and storage |
 | SQLite | Persistent cache storage |
 | Groq API | LLM response generation |
