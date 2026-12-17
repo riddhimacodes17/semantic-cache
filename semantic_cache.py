@@ -79,7 +79,7 @@ while True:
              best_similarity=similarity.item()
              relevant_answer=cached_answer
              relevant_question=cached_question
-     if best_similarity>0.6:
+     if best_similarity>0.65:
          cache_hits=cache_hits+1
          print("Found similar question in cache:",relevant_question)
          print("Answer from cache:",relevant_answer)
